@@ -307,11 +307,11 @@
   }
   refreshPreCheck();
 
-  async function postConvert(url, token, stage) {
+  async function postConvert(urls, token, stage) {
     const res = await fetch(cfg.workerUrl + "/convert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, turnstileToken: token, stage }),
+      body: JSON.stringify({ urls, turnstileToken: token, stage }),
     });
     return { status: res.status, data: await res.json().catch(() => ({})) };
   }
@@ -334,33 +334,30 @@
     input.focus();
   });
 
-  // 1件分を変換する。Botチェックの結果は1回しか使えないため、件ごとに取り直す。
-  // 先に済ませた見えないチェック（preToken）は最初の1件だけに使う。
-  async function convertOne(url, usePreCheck) {
+  // Botチェックは1回だけ行い、入力されたURLをまとめて変換する。
+  async function convertAll(urls) {
     let token = null;
-    if (usePreCheck) {
-      if (preToken && Date.now() - preTokenAt < 240000) {
-        token = preToken;
-        preToken = null;
-      } else if (prePromise) {
-        token = await prePromise;
-        preToken = null;
-      }
+    if (preToken && Date.now() - preTokenAt < 240000) {
+      token = preToken;
+      preToken = null;
+    } else if (prePromise) {
+      token = await prePromise;
+      preToken = null;
     }
-    if (!token && !(usePreCheck && preFailed)) {
+    if (!token && !preFailed) {
       // 見えないチェック自体がエラーになった場合も、見えるチェックで再確認する
       token = await runCheck("invisible").catch(() => null);
     }
     let data;
     if (token) {
-      ({ data } = await postConvert(url, token, "invisible"));
+      ({ data } = await postConvert(urls, token, "invisible"));
     } else {
       data = { needVisible: true };
     }
     if (data.needVisible) {
       setStatus("追加の確認が必要です。");
       token = await runCheck("visible");
-      ({ data } = await postConvert(url, token, "visible"));
+      ({ data } = await postConvert(urls, token, "visible"));
       visibleBox.hidden = true;
     }
     return data;
@@ -414,32 +411,27 @@
     if (!entries.length) { setStatus("BOOTHギフトURLを入力してください。", true); return; }
     convertBtn.disabled = true;
     addBtn.disabled = true;
-    const results = [];
-    const failures = [];
+    setStatus("変換中…");
     // 長時間返ってこない場合は上限到達の可能性を表示する（リクエストは止めない。
-    // 遅れて結果が返ればそのまま表示する）。件ごとに計り直す。
-    let limitTimer = null;
+    // 遅れて結果が返ればそのまま表示する）。
+    const limitTimer = setTimeout(() => setStatus(LIMIT_MESSAGE), 10000);
     try {
-      for (let n = 0; n < entries.length; n++) {
-        const entry = entries[n];
-        setStatus(entries.length > 1
-          ? "変換中…（" + (n + 1) + "/" + entries.length + "）"
-          : "変換中…");
-        clearTimeout(limitTimer);
-        limitTimer = setTimeout(() => setStatus(LIMIT_MESSAGE), 10000);
-        let data;
-        try {
-          data = await convertOne(entry.url, n === 0);
-        } catch (e) {
-          data = { error: "failed" };
-        }
-        if (data.convertedUrl) {
-          results.push({ index: entry.index, convertedUrl: data.convertedUrl });
+      const data = await convertAll(entries.map((entry) => entry.url));
+      if (!Array.isArray(data.results)) {
+        setStatus(failureText(data.error) + "。時間をおいてもう一度お試しください。", true);
+        return;
+      }
+      const results = [];
+      const failures = [];
+      data.results.forEach((result, i) => {
+        const entry = entries[i];
+        if (result.convertedUrl) {
+          results.push({ index: entry.index, convertedUrl: result.convertedUrl });
         } else {
-          failures.push({ index: entry.index, error: data.error });
+          failures.push({ index: entry.index, error: result.error });
           entry.el.classList.add("invalid");
         }
-      }
+      });
       renderResults(results);
       if (!failures.length) {
         setStatus(results.length > 1
@@ -455,6 +447,8 @@
         }
         setStatus(lines.join("\n"), true);
       }
+    } catch (e) {
+      setStatus("変換に失敗しました。時間をおいてもう一度お試しください。", true);
     } finally {
       clearTimeout(limitTimer);
       convertBtn.disabled = false;
