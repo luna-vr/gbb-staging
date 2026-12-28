@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ギフトの受け取り｜GiftBotBlocker</title>
+<meta name="description" content="Botチェックを通ってからBOOTHのギフトページへ移動します。">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GiftBotBlocker">
+<meta property="og:title" content="GiftBotBlocker｜BOOTHギフト回収Bot対策ツール">
+<meta property="og:description" content="Botチェックを通ってからBOOTHのギフトページへ移動します。">
+<meta property="og:image" content="https://giftbotblocker.vpop.site/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://giftbotblocker.vpop.site/ogp.png">
+<!-- 404.htmlはどの階層のパスでも表示されるため、設定は絶対URLで読む -->
+<script src="https://giftbotblocker.vpop.site/config.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script>
+<style>
+  :root{
+    --bg:#081426; --bg-2:#0b1d33; --mint:#5ee0b8; --teal:#14c8a4; --teal-deep:#0aa98a;
+    --text:#f4f8fb; --muted:#a7b8c8; --faint:#7e93a8; --error:#ffb3c2; --ink:#06231c;
+    --line:rgba(94,224,184,.16); --panel:rgba(255,255,255,.035);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text); line-height:1.9;
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 620px at 82% -12%, rgba(20,200,164,.14), transparent 62%),
+      radial-gradient(900px 560px at -12% 108%, rgba(38,92,160,.18), transparent 60%),
+      linear-gradient(168deg, #0a1a30 0%, var(--bg) 46%, #060f1e 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  ::selection{background:rgba(94,224,184,.32)}
+  h1{margin:0; font-weight:800; line-height:1.12; letter-spacing:-.015em}
+  h1 .row{display:flex; align-items:baseline; gap:.55em; flex-wrap:wrap}
+  h1 .en{font-size:clamp(2.6rem,8.5vw,4.4rem)}
+  h1 .en.white{color:var(--text)}
+  h1 .en.mint{background:linear-gradient(92deg,var(--mint),var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  h1 .ja{font-size:clamp(.95rem,2.6vw,1.25rem); font-weight:600; letter-spacing:.42em; color:var(--muted)}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:.6em; margin:0 0 1.9rem;
+    padding:.42rem 1.05rem; border:1px solid var(--line); border-radius:999px;
+    background:rgba(20,200,164,.07); color:var(--mint);
+    font-size:.82rem; font-weight:600; letter-spacing:.14em;
+  }
+  .eyebrow::before{content:""; width:.45rem; height:.45rem; border-radius:50%; background:var(--teal); box-shadow:0 0 0 4px rgba(20,200,164,.16)}
+  .lead{margin:1.7rem 0 0; color:var(--muted); font-size:1rem; letter-spacing:.02em}
+  footer{color:var(--faint); font-size:.88rem; letter-spacing:.04em}
+  footer a{color:var(--mint); text-decoration:none; border-bottom:1px solid rgba(94,224,184,.35); padding-bottom:1px}
+  footer a:hover{color:#8ff0cd}
+  .note{color:var(--muted); font-size:.9rem}
+  #status{white-space:pre-wrap; color:var(--muted); font-size:.95rem}
+  #status.error{color:var(--error)}
+
+  main{max-width:720px; margin:0 auto; padding:6rem 1.5rem 4rem; text-align:center;
+    min-height:100svh; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  h1 .row{justify-content:center}
+  .lead{max-width:520px}
+  .widget{display:flex; justify-content:center; margin:2.2rem 0 .4rem; min-height:65px}
+  #status{margin-top:1.2rem; min-height:1.9em}
+  footer{margin-top:3.5rem}
+  @media (max-width:560px){ main{padding:3.5rem 1.15rem 3rem} h1 .ja{letter-spacing:.3em} }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">BOOTHギフト回収Bot対策ツール</p>
+  <h1>
+    <span class="row"><span class="en white">GiftBot</span><span class="ja">ギフトボット</span></span>
+    <span class="row"><span class="en mint">Blocker</span><span class="ja">ブロッカー</span></span>
+  </h1>
+  <p class="lead">Botチェックをしています。通ったらBOOTHのギフトページへ移動します。</p>
+  <div class="widget" id="turnstile-widget"></div>
+  <div id="recaptcha-box" hidden>
+    <p class="note">追加の確認にご協力ください。</p>
+    <div class="widget" id="recaptcha-widget"></div>
+  </div>
+  <div id="status" role="status">確認中…</div>
+  <footer>
+    開発者: <a href="https://x.com/luna3vrc" target="_blank" rel="noopener">@luna3vrc</a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  const statusEl = document.getElementById("status");
+  const LIMIT_MESSAGE = "長時間画面が切り替わらない場合、本日の全体利用回数の上限に達している可能性があります。明日の9時以降にアクセスし、復旧していなければ開発者にご連絡ください。";
+
+  function setStatus(text, isError) {
+    statusEl.textContent = text || "";
+    statusEl.className = isError ? "error" : "";
+  }
+
+  // URLパス末尾が変換後コード（例: /gAbCdEf...）
+  const code = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+  if (!/^[a-z][A-Za-z0-9_-]+$/.test(code)) {
+    setStatus("リンクが正しくないようです。URLを確認してください。", true);
+    return;
+  }
+
+  const cfg = window.GBB_CONFIG;
+  if (!cfg || !window.GBB_CONFIG_READY) {
+    setStatus("設定が未完了のため、現在は利用できません。", true);
+    return;
+  }
+
+  function waitFor(name) {
+    return new Promise((resolve) => {
+      const tick = () => (window[name] ? resolve() : setTimeout(tick, 100));
+      tick();
+    });
+  }
+
+  async function receive(turnstileToken, recaptchaToken) {
+    const limitTimer = setTimeout(() => setStatus(LIMIT_MESSAGE), 10000);
+    try {
+      const res = await fetch(cfg.workerUrl + "/receive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, turnstileToken, recaptchaToken: recaptchaToken || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.url) {
+        setStatus("確認できました。BOOTHへ移動します…");
+        location.href = data.url;
+      } else if (data.error === "expired") {
+        setStatus("このリンクは期限切れです。", true);
+      } else if (data.error === "bot_check_failed") {
+        setStatus("Botチェックを通りませんでした。時間をおいてもう一度お試しください。", true);
+      } else {
+        setStatus("リンクが正しくないようです。URLを確認してください。", true);
+      }
+    } catch (e) {
+      setStatus("接続に失敗しました。時間をおいてもう一度お試しください。", true);
+    } finally {
+      clearTimeout(limitTimer);
+    }
+  }
+
+  // 基本はTurnstile（見える形）。たまにreCAPTCHAも追加で出す。
+  const useRecaptcha = Math.random() < (cfg.recaptchaRate || 0);
+
+  waitFor("turnstile").then(() => {
+    turnstile.render("#turnstile-widget", {
+      sitekey: cfg.turnstileVisibleSiteKey,
+      callback: async (turnstileToken) => {
+        if (!useRecaptcha) { receive(turnstileToken, null); return; }
+        setStatus("追加の確認をしています…");
+        document.getElementById("recaptcha-box").hidden = false;
+        await waitFor("grecaptcha");
+        grecaptcha.ready(() => {
+          grecaptcha.render("recaptcha-widget", {
+            sitekey: cfg.recaptchaSiteKey,
+            callback: (recaptchaToken) => receive(turnstileToken, recaptchaToken),
+            "error-callback": () => receive(turnstileToken, null),
+          });
+        });
+      },
+      "error-callback": () => setStatus("Botチェックでエラーが発生しました。ページを再読み込みしてください。", true),
+      "expired-callback": () => setStatus("チェックの期限が切れました。ページを再読み込みしてください。", true),
+    });
+  });
+})();
+</script>
+</body>
+</html>

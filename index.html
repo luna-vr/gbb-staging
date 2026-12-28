@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GiftBotBlocker｜BOOTHギフト回収Bot対策ツール</title>
+<meta name="description" content="BOOTHギフトURLを変換して、Botに見つかりにくく。受け取り時はBotチェックを通ってからBOOTHへ移動します。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GiftBotBlocker">
+<meta property="og:title" content="GiftBotBlocker｜BOOTHギフト回収Bot対策ツール">
+<meta property="og:description" content="BOOTHギフトURLを変換して、Botに見つかりにくく。受け取り時はBotチェックを通ってからBOOTHへ移動します。">
+<meta property="og:url" content="https://giftbotblocker.vpop.site/">
+<meta property="og:image" content="https://giftbotblocker.vpop.site/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GiftBotBlocker｜BOOTHギフト回収Bot対策ツール">
+<meta name="twitter:description" content="BOOTHギフトURLを変換して、Botに見つかりにくく。受け取り時はBotチェックを通ってからBOOTHへ移動します。">
+<meta name="twitter:image" content="https://giftbotblocker.vpop.site/ogp.png">
+<script src="config.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<style>
+  :root{
+    --bg:#081426; --bg-2:#0b1d33; --mint:#5ee0b8; --teal:#14c8a4; --teal-deep:#0aa98a;
+    --text:#f4f8fb; --muted:#a7b8c8; --faint:#7e93a8; --error:#ffb3c2; --ink:#06231c;
+    --line:rgba(94,224,184,.16); --panel:rgba(255,255,255,.035);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text); line-height:1.9;
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 620px at 82% -12%, rgba(20,200,164,.14), transparent 62%),
+      radial-gradient(900px 560px at -12% 108%, rgba(38,92,160,.18), transparent 60%),
+      linear-gradient(168deg, #0a1a30 0%, var(--bg) 46%, #060f1e 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  ::selection{background:rgba(94,224,184,.32)}
+  h1{margin:0; font-weight:800; line-height:1.12; letter-spacing:-.015em}
+  h1 .row{display:flex; align-items:baseline; gap:.55em; flex-wrap:wrap}
+  h1 .en{font-size:clamp(2.6rem,8.5vw,4.4rem)}
+  h1 .en.white{color:var(--text)}
+  h1 .en.mint{background:linear-gradient(92deg,var(--mint),var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  h1 .ja{font-size:clamp(.95rem,2.6vw,1.25rem); font-weight:600; letter-spacing:.42em; color:var(--muted)}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:.6em; margin:0 0 1.9rem;
+    padding:.42rem 1.05rem; border:1px solid var(--line); border-radius:999px;
+    background:rgba(20,200,164,.07); color:var(--mint);
+    font-size:.82rem; font-weight:600; letter-spacing:.14em;
+  }
+  .eyebrow::before{content:""; width:.45rem; height:.45rem; border-radius:50%; background:var(--teal); box-shadow:0 0 0 4px rgba(20,200,164,.16)}
+  .lead{margin:1.7rem 0 0; color:var(--muted); font-size:1rem; letter-spacing:.02em}
+  footer{color:var(--faint); font-size:.88rem; letter-spacing:.04em}
+  footer a{color:var(--mint); text-decoration:none; border-bottom:1px solid rgba(94,224,184,.35); padding-bottom:1px}
+  footer a:hover{color:#8ff0cd}
+  .note{color:var(--muted); font-size:.9rem}
+  #status{white-space:pre-wrap; color:var(--muted); font-size:.95rem}
+  #status.error{color:var(--error)}
+
+  main{max-width:760px; margin:0 auto; padding:0 1.5rem 4.5rem}
+  .hero{min-height:100svh; display:flex; flex-direction:column; justify-content:center; padding:4rem 0 2.5rem}
+  .convert-area{display:flex; align-items:flex-start; gap:.8rem; margin-top:2.8rem}
+  .inputs{flex:1; min-width:0; display:flex; flex-direction:column; gap:.7rem}
+  .inputs .field{flex:none; width:100%}
+  .field.invalid{border-color:rgba(255,179,194,.8)}
+  #add-url{
+    height:2.6rem; border:1px dashed rgba(167,184,200,.28); border-radius:16px;
+    background:transparent; color:var(--faint); font:inherit; font-size:1.35rem; line-height:1;
+    cursor:pointer; transition:color .2s, border-color .2s, background .2s;
+  }
+  #add-url:hover{color:var(--mint); border-color:rgba(94,224,184,.55); background:rgba(20,200,164,.05)}
+  #add-url:disabled{opacity:.45; cursor:wait}
+  #add-url:focus-visible{outline:2px solid var(--mint); outline-offset:3px}
+  .field{
+    flex:1; min-width:0; height:3.9rem; padding:0 1.3rem; font-size:1rem; letter-spacing:.01em;
+    color:var(--text); background:rgba(255,255,255,.055);
+    border:1px solid rgba(167,184,200,.28); border-radius:16px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.28);
+    transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  .field::placeholder{color:#6d8299}
+  .field:focus{outline:none; border-color:rgba(94,224,184,.75); background:rgba(255,255,255,.075);
+    box-shadow:0 0 0 4px rgba(20,200,164,.16), 0 18px 40px rgba(0,0,0,.28)}
+  button.oval{
+    flex:none; min-width:8.2rem; height:3.9rem; padding:0 2rem; border:none; border-radius:999px;
+    background:linear-gradient(180deg,#6fe7c0,var(--teal) 58%,var(--teal-deep));
+    color:var(--ink); font:inherit; font-weight:800; font-size:1.08rem; letter-spacing:.22em; text-indent:.22em;
+    cursor:pointer; box-shadow:0 14px 32px rgba(20,200,164,.28), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .18s, box-shadow .18s, filter .18s;
+  }
+  button.oval:hover{filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 18px 38px rgba(20,200,164,.34), inset 0 1px 0 rgba(255,255,255,.55)}
+  button.oval:active{transform:translateY(0)}
+  button.oval:disabled{opacity:.45; cursor:wait; transform:none}
+  button.oval:focus-visible{outline:2px solid var(--mint); outline-offset:3px}
+  #visible-check{margin-top:1.6rem}
+  #status{margin-top:1.4rem; min-height:1.9em}
+  #result{display:none; margin-top:1.2rem; padding:1.6rem; border:1px solid var(--line); border-radius:20px;
+    background:var(--panel); box-shadow:0 24px 50px rgba(0,0,0,.26)}
+  #result label{font-weight:700; display:block; margin-bottom:.8rem; color:var(--mint); letter-spacing:.12em; font-size:.9rem}
+  #result .row{display:flex; align-items:stretch; gap:.8rem}
+  #result .row + .row{margin-top:.7rem}
+  #result .note{margin:.9rem 0 0}
+  .scroll-hint{margin-top:auto; padding-top:3.5rem; text-align:center; font-size:.86rem; letter-spacing:.18em}
+  .scroll-hint a{color:var(--faint); text-decoration:none; transition:color .2s}
+  .scroll-hint a:hover{color:var(--mint)}
+  section{padding:4.2rem 0 0; max-width:660px}
+  h2{display:flex; align-items:center; gap:.9rem; margin:0 0 1.3rem; font-size:1.28rem; font-weight:700; letter-spacing:.1em; color:var(--text)}
+  h2::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent)}
+  section p,section li{color:#d7e3ee}
+  section p{margin:0 0 1.2rem}
+  .about-lead{max-width:40em; text-wrap:pretty}
+  .features{display:grid; gap:1.1rem; margin:2rem 0 1.6rem}
+  .feature{padding:1.9rem 2rem; border:1px solid var(--line); border-radius:20px; background:var(--panel);
+    box-shadow:0 24px 50px rgba(0,0,0,.22)}
+  .feature .num{display:inline-flex; align-items:center; justify-content:center; width:2rem; height:2rem;
+    margin-bottom:1rem; border-radius:50%; border:1px solid rgba(94,224,184,.45);
+    color:var(--mint); font-weight:800; font-size:.95rem; background:rgba(20,200,164,.08)}
+  .feature h3{margin:0 0 .9rem; font-size:clamp(1.35rem,4.5vw,1.7rem); font-weight:800; line-height:1.45; letter-spacing:.02em; color:var(--text)}
+  .feature h3 .accent{background:linear-gradient(92deg,var(--mint),var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .feature p{margin:0; color:#c9d8e6}
+  ul{margin:0; padding:0; list-style:none}
+  li{position:relative; padding-left:1.5rem; margin-bottom:.65rem}
+  li::before{content:""; position:absolute; left:.15rem; top:.82em; width:.42rem; height:.42rem; border-radius:50%;
+    background:var(--teal); box-shadow:0 0 0 3px rgba(20,200,164,.14)}
+  strong{color:var(--mint); font-weight:700}
+  .disclaimer{margin-top:4.2rem; padding:2rem 2.1rem; border:1px solid var(--line); border-radius:20px; background:var(--panel)}
+  .disclaimer li{color:var(--muted); font-size:.94rem}
+  footer{margin-top:4rem; padding-top:1.6rem; border-top:1px solid rgba(167,184,200,.14)}
+  @media (max-width:560px){
+    main{padding:0 1.15rem 3.5rem}
+    .hero{padding:3rem 0 2rem}
+    .convert-area,#result .row{flex-direction:column; gap:.7rem}
+    .inputs{width:100%}
+    button.oval{width:100%; height:3.6rem}
+    .field{height:3.6rem}
+    #result{padding:1.25rem}
+    .disclaimer{padding:1.5rem 1.35rem}
+    .feature{padding:1.5rem 1.35rem}
+    h1 .ja{letter-spacing:.3em}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <p class="eyebrow">BOOTHギフト回収Bot対策ツール</p>
+    <h1>
+      <span class="row"><span class="en white">GiftBot</span><span class="ja">ギフトボット</span></span>
+      <span class="row"><span class="en mint">Blocker</span><span class="ja">ブロッカー</span></span>
+    </h1>
+    <p class="lead">ギフトURLを変換して、Botに見つかりにくく。<br>受け取り時はBotチェックを通ってから移動します。</p>
+    <div class="convert-area">
+      <div class="inputs" id="inputs">
+        <input class="field gift-url" type="url" placeholder="https://booth.pm/gifts/…" aria-label="BOOTHギフトURL 1" autocomplete="off" spellcheck="false">
+        <button id="add-url" type="button" aria-label="URL入力欄を追加">+</button>
+      </div>
+      <button id="convert" type="button" class="oval">変換</button>
+    </div>
+    <!-- 見えない形のチェック（通常は表示されない） -->
+    <div id="invisible-check"></div>
+    <!-- 見えない形で引っかかったときだけ、見える形を表示して再チェック -->
+    <div id="visible-check" hidden>
+      <p class="note">確認のため、チェックにご協力ください。</p>
+      <div id="visible-widget"></div>
+    </div>
+    <div id="status" role="status"></div>
+    <div id="result">
+      <label id="result-label">変換後のURL</label>
+      <div id="result-rows"></div>
+      <p class="note">このURLをXなどに貼ってください。リンクの期限は30日です。</p>
+    </div>
+    <p class="scroll-hint"><a href="#about">▼ このツールについて</a></p>
+  </div>
+
+  <section id="about">
+    <h2>このツールについて</h2>
+    <p class="about-lead">GiftBotBlockerは、BOOTHギフト回収Bot対策ツールです。</p>
+    <div class="features">
+      <div class="feature">
+        <span class="num">1</span>
+        <h3>URLを別の形に変換して、<br><span class="accent">Botに見つかりにくく</span></h3>
+        <p>BOOTHのギフトURLをそのままXなどに貼ると、Botに見つかってすぐに回収されてしまうことがあります。このツールでURLを変換してから貼ることで、Botに見つかりにくくなります。変換後のリンクは <strong>gbb.vpop.site/…</strong> という形になり、期限は30日です。</p>
+      </div>
+      <div class="feature">
+        <span class="num">2</span>
+        <h3>Botチェックで、<br><span class="accent">自動アクセスを弾く</span></h3>
+        <p>受け取り時にはBotチェックを行います。チェックを通った人だけがギフトページへ移動できるため、自動で受け取りされにくくなります。</p>
+      </div>
+    </div>
+    <ul>
+      <li>ギフトのURLはサーバーに保存しません。</li>
+      <li>変換できるのはBOOTHギフト形式のURLだけです。ギフトのコードは暗号化して隠します。</li>
+    </ul>
+  </section>
+
+  <section class="disclaimer">
+    <h2>免責事項</h2>
+    <ul>
+      <li>このツールはBotによる回収を完全に防げるものではありません。対策の一つとしてご利用ください。</li>
+      <li>本ツールの利用は自己責任でお願いします。利用によって生じた損害について、開発者は責任を負いません。</li>
+      <li>本ツールはBOOTH公式のサービスではありません。BOOTHおよび運営会社とは関係ありません。</li>
+      <li>変換後のリンクを知っている人は、Botチェックを通ればギフトページへ移動できます。リンクの共有先にはご注意ください。</li>
+      <li>サービスは予告なく変更・停止する場合があります。</li>
+    </ul>
+  </section>
+
+  <footer>
+    開発者: <a href="https://x.com/luna3vrc" target="_blank" rel="noopener">@luna3vrc</a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  const cfg = window.GBB_CONFIG;
+  const statusEl = document.getElementById("status");
+  const resultEl = document.getElementById("result");
+  const resultRowsEl = document.getElementById("result-rows");
+  const inputsEl = document.getElementById("inputs");
+  const addBtn = document.getElementById("add-url");
+  const convertBtn = document.getElementById("convert");
+  const MAX_URLS = 20;
+  const visibleBox = document.getElementById("visible-check");
+  const LIMIT_MESSAGE = "長時間画面が切り替わらない場合、本日の全体利用回数の上限に達している可能性があります。明日の9時以降にアクセスし、復旧していなければ開発者にご連絡ください。";
+
+  function setStatus(text, isError) {
+    statusEl.textContent = text || "";
+    statusEl.className = isError ? "error" : "";
+  }
+
+  if (!window.GBB_CONFIG_READY) {
+    setStatus("設定が未完了のため、現在は利用できません。", true);
+    convertBtn.disabled = true;
+    return;
+  }
+
+  // Turnstileを明示レンダリングする。見えない形を先に実行し、
+  // Workerが needVisible を返したら見える形を表示して再チェックする。
+  let invisibleWidgetId = null;
+  let visibleWidgetId = null;
+  // ウィジェットのコールバックは初回レンダリング時に固定されるため、
+  // 実行のたびに差し替える受け口を用意する。
+  const handlers = { invisible: null, visible: null };
+
+  function waitTurnstile() {
+    return new Promise((resolve) => {
+      const tick = () => (window.turnstile ? resolve() : setTimeout(tick, 100));
+      tick();
+    });
+  }
+
+  function runCheck(stage) {
+    return waitTurnstile().then(() => new Promise((resolve, reject) => {
+      let timer = null;
+      const done = (fn, value) => {
+        if (timer) clearTimeout(timer);
+        if (handlers[stage] && handlers[stage].resolve === resolve) handlers[stage] = null;
+        fn(value);
+      };
+      handlers[stage] = {
+        resolve: (token) => done(resolve, token),
+        reject: (err) => done(reject, err),
+      };
+      if (stage === "invisible") {
+        // 見えないチェックが返ってこない場合は、見えるチェックへ切り替える
+        timer = setTimeout(() => handlers[stage]?.reject(new Error("check_timeout")), 15000);
+      }
+      const opts = {
+        sitekey: stage === "invisible" ? cfg.turnstileInvisibleSiteKey : cfg.turnstileVisibleSiteKey,
+        callback: (token) => handlers[stage]?.resolve(token),
+        "error-callback": () => handlers[stage]?.reject(new Error("check_error")),
+        "expired-callback": () => handlers[stage]?.reject(new Error("check_expired")),
+      };
+      if (stage === "invisible") {
+        if (invisibleWidgetId === null) {
+          invisibleWidgetId = turnstile.render("#invisible-check", opts);
+        } else {
+          turnstile.reset(invisibleWidgetId);
+        }
+        turnstile.execute(invisibleWidgetId);
+      } else {
+        visibleBox.hidden = false;
+        if (visibleWidgetId === null) {
+          visibleWidgetId = turnstile.render("#visible-widget", opts);
+        } else {
+          turnstile.reset(visibleWidgetId);
+        }
+      }
+    }));
+  }
+
+  // 見えない形のチェックはページを開いた時点で先に済ませておく。
+  // 変換ボタンを押したときは取得済みの結果を使うので待ち時間が減る。
+  // 結果は数分で期限切れになるため、古ければ取り直す。
+  let preToken = null;
+  let preTokenAt = 0;
+  let prePromise = null;
+  let preFailed = false;
+  function refreshPreCheck() {
+    if (prePromise) return prePromise;
+    preFailed = false;
+    prePromise = runCheck("invisible")
+      .then((token) => { preToken = token; preTokenAt = Date.now(); return token; })
+      .catch(() => { preToken = null; preFailed = true; return null; })
+      .finally(() => { prePromise = null; });
+    return prePromise;
+  }
+  refreshPreCheck();
+
+  async function postConvert(url, token, stage) {
+    const res = await fetch(cfg.workerUrl + "/convert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, turnstileToken: token, stage }),
+    });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  }
+
+  // +ボタンでURL入力欄を追加する。空欄のまま変換しても、その欄は無視される。
+  addBtn.addEventListener("click", () => {
+    const count = inputsEl.querySelectorAll(".gift-url").length;
+    if (count >= MAX_URLS) {
+      setStatus("一度に変換できるのは" + MAX_URLS + "件までです。", true);
+      return;
+    }
+    const input = document.createElement("input");
+    input.className = "field gift-url";
+    input.type = "url";
+    input.placeholder = "https://booth.pm/gifts/…";
+    input.setAttribute("aria-label", "BOOTHギフトURL " + (count + 1));
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    inputsEl.insertBefore(input, addBtn);
+    input.focus();
+  });
+
+  // 1件分を変換する。Botチェックの結果は1回しか使えないため、件ごとに取り直す。
+  // 先に済ませた見えないチェック（preToken）は最初の1件だけに使う。
+  async function convertOne(url, usePreCheck) {
+    let token = null;
+    if (usePreCheck) {
+      if (preToken && Date.now() - preTokenAt < 240000) {
+        token = preToken;
+        preToken = null;
+      } else if (prePromise) {
+        token = await prePromise;
+        preToken = null;
+      }
+    }
+    if (!token && !(usePreCheck && preFailed)) {
+      // 見えないチェック自体がエラーになった場合も、見えるチェックで再確認する
+      token = await runCheck("invisible").catch(() => null);
+    }
+    let data;
+    if (token) {
+      ({ data } = await postConvert(url, token, "invisible"));
+    } else {
+      data = { needVisible: true };
+    }
+    if (data.needVisible) {
+      setStatus("追加の確認が必要です。");
+      token = await runCheck("visible");
+      ({ data } = await postConvert(url, token, "visible"));
+      visibleBox.hidden = true;
+    }
+    return data;
+  }
+
+  function failureText(error) {
+    if (error === "invalid_url") return "BOOTHギフト形式のURLではないようです";
+    if (error === "bot_check_failed") return "Botチェックを通りませんでした";
+    return "変換に失敗しました";
+  }
+
+  // 変換後のURLを1件ずつ、コピーボタン付きで並べる。
+  function renderResults(results) {
+    resultRowsEl.textContent = "";
+    for (const { index, convertedUrl } of results) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const input = document.createElement("input");
+      input.className = "field";
+      input.type = "text";
+      input.readOnly = true;
+      input.value = convertedUrl;
+      input.setAttribute("aria-label", "変換後のURL " + index);
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "oval";
+      copyBtn.textContent = "コピー";
+      copyBtn.setAttribute("aria-label", index + "番目の変換後のURLをコピー");
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(input.value);
+        } catch (e) {
+          input.select();
+          document.execCommand("copy");
+        }
+        setStatus(index + "番目のURLをコピーしました。");
+      });
+      row.append(input, copyBtn);
+      resultRowsEl.append(row);
+    }
+    resultEl.style.display = results.length ? "block" : "none";
+  }
+
+  convertBtn.addEventListener("click", async () => {
+    const entries = [...inputsEl.querySelectorAll(".gift-url")]
+      .map((el, i) => ({ el, index: i + 1, url: el.value.trim() }))
+      .filter((entry) => entry.url);
+    for (const el of inputsEl.querySelectorAll(".gift-url")) el.classList.remove("invalid");
+    resultEl.style.display = "none";
+    resultRowsEl.textContent = "";
+    if (!entries.length) { setStatus("BOOTHギフトURLを入力してください。", true); return; }
+    convertBtn.disabled = true;
+    addBtn.disabled = true;
+    const results = [];
+    const failures = [];
+    // 長時間返ってこない場合は上限到達の可能性を表示する（リクエストは止めない。
+    // 遅れて結果が返ればそのまま表示する）。件ごとに計り直す。
+    let limitTimer = null;
+    try {
+      for (let n = 0; n < entries.length; n++) {
+        const entry = entries[n];
+        setStatus(entries.length > 1
+          ? "変換中…（" + (n + 1) + "/" + entries.length + "）"
+          : "変換中…");
+        clearTimeout(limitTimer);
+        limitTimer = setTimeout(() => setStatus(LIMIT_MESSAGE), 10000);
+        let data;
+        try {
+          data = await convertOne(entry.url, n === 0);
+        } catch (e) {
+          data = { error: "failed" };
+        }
+        if (data.convertedUrl) {
+          results.push({ index: entry.index, convertedUrl: data.convertedUrl });
+        } else {
+          failures.push({ index: entry.index, error: data.error });
+          entry.el.classList.add("invalid");
+        }
+      }
+      renderResults(results);
+      if (!failures.length) {
+        setStatus(results.length > 1
+          ? results.length + "件すべて変換できました。"
+          : "変換できました。");
+      } else {
+        const lines = failures.map((f) => f.index + "番目：" + failureText(f.error) + "。");
+        if (results.length) {
+          lines.unshift(results.length + "件変換できました。");
+        }
+        if (failures.some((f) => f.error !== "invalid_url")) {
+          lines.push("時間をおいてもう一度お試しください。");
+        }
+        setStatus(lines.join("\n"), true);
+      }
+    } finally {
+      clearTimeout(limitTimer);
+      convertBtn.disabled = false;
+      addBtn.disabled = false;
+      refreshPreCheck(); // 次の変換用に先にチェックしておく
+    }
+  });
+})();
+</script>
+</body>
+</html>
